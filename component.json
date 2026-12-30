@@ -1,0 +1,81 @@
+{
+ "schema": "palimbit-fpga-component-v1",
+ "name": "palimHeadland",
+ "rtl": {
+  "ht101a": [
+   "rtl/chips/palim_ht101a_nmi_mask.sv",
+   "rtl/chips/palim_ht101a_misc.sv",
+   "rtl/chips/palim_ht101a_pic.sv",
+   "rtl/chips/palim_ht101a_pit.sv",
+   "rtl/chips/palim_ht101a_dma.sv",
+   "rtl/chips/palim_ht101a.sv"
+  ],
+  "ht101a_speed": [
+   "rtl/chips/palim_ht101a_speed.sv"
+  ],
+  "ht101a_memory": [
+   "rtl/chips/palim_ht101a_rsel_decode.sv"
+  ],
+  "ht102": [
+   "rtl/chips/palim_ht102_a20_gate.sv"
+  ],
+  "gc103": [
+   "rtl/chips/palim_gc103_regs.sv"
+  ],
+  "ht113": [
+   "rtl/chips/palim_ht113.sv"
+  ],
+  "ht101sx": [
+   "rtl/chips/palim_ht101sx.sv"
+  ],
+  "all": [
+   "rtl/chips/palim_ht101a_nmi_mask.sv",
+   "rtl/chips/palim_ht101a_misc.sv",
+   "rtl/chips/palim_ht101a_pic.sv",
+   "rtl/chips/palim_ht101a_pit.sv",
+   "rtl/chips/palim_ht101a_dma.sv",
+   "rtl/chips/palim_ht101a.sv",
+   "rtl/chips/palim_ht101a_rsel_decode.sv",
+   "rtl/chips/palim_ht102_a20_gate.sv",
+   "rtl/chips/palim_gc103_regs.sv",
+   "rtl/chips/palim_ht101a_speed.sv",
+   "rtl/chips/palim_ht113.sv",
+   "rtl/chips/palim_ht101sx.sv"
+  ]
+ },
+ "dependencies": {
+  "palimPCPeripherals": {
+   "modules": [
+    "palim_pic8259_core",
+    "palim_pit8254",
+    "palim_pit8254_counter",
+    "palim_at_dma",
+    "palim_ls612",
+    "palim_dma8237_core",
+    "palim_at_pic_compact",
+    "palim_pit8254_compact",
+    "palim_dma8237_compact"
+   ],
+   "used_by": "ht101a, ht101sx",
+   "repository": "https://github.com/Palimbit/palimPCPeripherals",
+   "commit": "be0977d3428e947f06fb34a584632f101a2fbaed",
+   "license": "GPL-3.0-or-later",
+   "path": "third_party/palimPCPeripherals",
+   "files": [
+    "third_party/palimPCPeripherals/rtl/chips/palim_pic8259.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_pit8254.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_pit8254_counter.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_at_dma.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_ls612.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_dma8237.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_at_pic_compact.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_pit8254_compact.sv",
+    "third_party/palimPCPeripherals/rtl/chips/palim_dma8237_compact.sv"
+   ]
+  }
+ },
+ "assets": [],
+ "checks": [
+  "tools/check_lint.py"
+ ]
+}

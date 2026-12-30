@@ -1,0 +1,11 @@
+rtl/chips/palim_ht101a_nmi_mask.sv
+rtl/chips/palim_ht101a_misc.sv
+rtl/chips/palim_ht101a_pic.sv
+rtl/chips/palim_ht101a_pit.sv
+rtl/chips/palim_ht101a_dma.sv
+rtl/chips/palim_ht101a.sv
+rtl/chips/palim_ht101a_rsel_decode.sv
+rtl/chips/palim_ht102_a20_gate.sv
+rtl/chips/palim_gc103_regs.sv
+rtl/chips/palim_ht113.sv
+rtl/chips/palim_ht101sx.sv

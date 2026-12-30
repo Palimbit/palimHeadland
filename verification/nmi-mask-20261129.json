@@ -1,0 +1,53 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-11-29",
+ "previous_commit": "214c03276bb73047aa871d38e9f49566014ddaf5",
+ "change": "palim_ht101a_nmi_mask rewritten from documents; behaviour unchanged",
+ "files": [
+  {
+   "path": "rtl/chips/palim_ht101a_nmi_mask.sv",
+   "before_sha256": "c64616f788be33cba57b4915a165092efc31201d2fb5ff37c6dda1a8a1cbec73",
+   "after_sha256": "77164004f7cd31e8c88203ca41e81e44c12f6368797b5471702679e0c3ee606a",
+   "license_before": "GPL-2.0-or-later (CoreMach rtc_at.c adaptation)",
+   "license_after": "GPL-3.0-or-later, rtzor (Palimbit)"
+  },
+  {
+   "path": "LICENSES/CoreMach-RTC-NOTICES.txt",
+   "removed": true,
+   "reason": "no file derives from CoreMach rtc_at.c any more"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "G2 GC101/GC102 12/16MHz PC/AT Compatible Chip Set, February 1988 (preliminary), library asset headland-ht101a-ht102",
+   "sha256": "7ba3b16fed836311097cfa608306823e39b1b5f9646536f54437a44a8c94ac26",
+   "pages": {
+    "2": "GC101 functional description (AT glue, RTC among the interrupt sources)",
+    "4": "GC101 block diagram (parity check logic, no register list)",
+    "8": "pin NMI 129/147, active high, forces the CPU interrupt",
+    "9": "RTCAS, /RTCRD, /RTCWR strobes of the external RTC"
+   },
+   "silent_on": "the NMI mask register, its port decode and reset; the GC101 follows the PC/AT here"
+  },
+  {
+   "document": "IBM Personal Computer AT Technical Reference 6280070 (1985), library asset in olivetti/pcs286 docs/development",
+   "sha256": "04e83b4df038ddc9d2c45f7465ff19c1ed5628ae9826d0e3066aadd2c0740276",
+   "pages": {
+    "1-38/1-39": "NMI masked at power-on; write to 70h with bit 7 = 0 enables, bit 7 = 1 masks; POST enables it at the end",
+    "1-78 (sheet 3)": "U118 74ALS74: D = XD7, clocked by -NMI CS, preset by -RESET; Q gates the parity and I/O channel check NMI",
+    "1-93 (sheet 18)": "-NMI CS from the 74S288 decoder with -PPICS, XA4, XA0, -XIOR, -XIOW"
+   }
+  }
+ ],
+ "guides": "previous revision (214c032) and CoreMach rtc_at.c read only as guides; nothing copied",
+ "tests": {
+  "tools/test_nmi_mask.py --base 214c032": "PASS NMI mask: 12 checks pass on the current sources and, as controls, on 214c032 (no corrected check); 200000 random clocks equal in lockstep with 214c032; 3 mutants rejected",
+  "mutants": {
+   "reset leaves the NMI enabled": "FAIL nmi mask: 4 of 12 checks fail, 0 of 0 lockstep clocks differ",
+   "write ignored": "FAIL nmi mask: 5 of 12 checks fail, 0 of 0 lockstep clocks differ",
+   "data inverted": "FAIL nmi mask: 7 of 12 checks fail, 0 of 0 lockstep clocks differ"
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): same warnings per module as 214c032; palim_ht101a_nmi_mask keeps its one PROCASSINIT (the power-on value of the mask)",
+ "scope": "Functional simulation only; no timing or physical claim"
+}

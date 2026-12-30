@@ -1,0 +1,100 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-12-20",
+ "previous_commit": "9b18aa9588be8c687a47f6e2ad153b23cc477102",
+ "change": "palim_ht101sx added: Headland HT101SX system controller of a 386SX board (8259A pair, 8254, AT DMA pair and page registers from palimPCPeripherals; port decode, port 61h, NMI mask and NMI, refresh through CPU hold, DMA transfer sequence, RESETCPU requests, HISPEED, coprocessor busy latch, I/O bus controller wait states)",
+ "files": [
+  {
+   "path": "rtl/chips/palim_ht101sx.sv",
+   "after_sha256": "ccef053d97035d402abaa45ef656fe42294434db61b29efbde50eb6f29746b82"
+  },
+  {
+   "path": "tests/ht101sx_tb.sv",
+   "after_sha256": "f0c20e81f213c07163ceefa5d3fc85757a68ceb6481b083e2face67ccb0e68c6"
+  },
+  {
+   "path": "tools/test_ht101sx.py",
+   "after_sha256": "416b4719cd5d13c6404cd50f57ec1bc1b840fe8594fcb9e6a0d6bd3d6340dea6"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "Headland HT21 PC/AT Compatible Single Chip, 751-0021 rev.2, 4-90 (01), preliminary; library olivetti/pcs386sx asset headland-ht21-rev2-1990-04",
+   "sha256": "900b13bd21d81938b7b989112ce62f16a6f747e543587f56a3d125fe54444347",
+   "pages": {
+    "2": "integrated 82284, 74612, 8284, 8254, two 8237, two 8259, refresh counter",
+    "6": "clock switching; DMA clock from SYSCLK/2",
+    "7": "wait state table: AT memory 8-bit 4, 16-bit 1; I/O 8-bit 4, 16-bit 1; INTA command delay; local ROM read without command delay (no count); refresh",
+    "9": "I/O map: DMA1 000-01F, PIC1 020-03F, timer 040-05F, KBC 060/062-06F, port B 061, RTC/NMI 070-07F, page 080-08F, PIC2 0A0-0BF, DMA2 0C0-0DF, F0, F1, F8-FF, 1EC-1EF",
+    "10": "port B: bit 3 = 1 disables I/O channel check NMI, bit 2 = 1 disables parity NMI",
+    "32": "CPUHRQ for DMA, refresh and bus master; CPUHLDA; /CS8042",
+    "33": "HISPEED; /ERROR; IOCHRDY",
+    "36": "/RC from keyboard controller P20; NMI pin",
+    "37": "RESETCPU held high 16 clocks; RESETCOP",
+    "42": "16-bit AT memory cycle T1 T2 T2",
+    "47": "interrupt acknowledge T1 + five T2",
+    "48": "8-bit I/O (RTC) T1 + five T2; DMA acknowledge"
+   }
+  },
+  {
+   "document": "Headland HT18 80386SX Single Chip, 751-0100-01 Rev.2, 9/91; library olivetti/pcs386sx asset headland-ht18-rev2",
+   "sha256": "eba3f9e7efe8c118af4b2adc47a0554d60863d793624bbfb668de0e060c7123d",
+   "pages": {
+    "17-19": "clocks: PROCCLK, DMACLK = PROCCLK/4 (processor clock / 2), HISPEED",
+    "20-22": "I/O bus state machine, 16 to 8-bit conversion, wait table",
+    "23": "I/O decode on A9-A0",
+    "24-26": "I/O map",
+    "27": "port 61h bits; text gives bit 3 '0 = disables NMI' and access at any odd port 61h-6Fh",
+    "28": "70h bit 7 NMI disable, write only, reset 0",
+    "61": "coprocessor interface: ERROR latches BUSY, IRQ13, cleared by a write to F0h; PEREQ forced high; empty socket pull-ups",
+    "62": "port 92h"
+   }
+  },
+  {
+   "document": "Olivetti PCS 386SX BIOS REL-1.14 (read-only analysis, not distributed); library olivetti/pcs386sx asset bios-full-114",
+   "sha256": "d745353a44d97b50b7eeb42f313aa072cdb68b41f70540a6c4e80b32a0b7dc94",
+   "addresses": {
+    "timer 1": "43h = 54h, 41h = 12h (refresh)",
+    "F000:02FC, 2B21": "writes to F0h/F1h",
+    "F000:0478-0486": "writes 65h, then restores 61h"
+   }
+  }
+ ],
+ "choices": "smallest reading where HT21 and HT18 disagree or are silent, each an open issue: port B only at 61h, bit 3 = 1 disables (HT21), pages 80h-8Fh only, no port 92h, F8h-FFh not decoded, ROM 1 wait state, word to an 8-bit device 9, refresh cycle 4 processor clocks, DMACLK = processor clock / 2 at 16 MHz, NMI mask enabled after reset",
+ "tests": {
+  "tools/test_ht101sx.py": "PASS",
+  "run": [
+   "REPLAY dma: shortest end-to-end gap 66 clk",
+   "REPLAY refresh: 30 cycles, 360 clk active, row 30",
+   "RESULT 149/149",
+   "PASS ht101sx: 149 checks"
+  ],
+  "mutants": {
+   "port B on every odd port 61h-6Fh (HT18 p.27 wording)": "check fails: 63h not port B (HT21 p.9)",
+   "page registers 80h-9Fh": "check fails: 90h not decoded",
+   "keyboard controller select on odd ports": "check fails: no cs_8042 at 61h",
+   "interrupt acknowledge without wait states": "check fails: INTA: 4 waits",
+   "ROM as an 8-bit AT memory cycle": "check fails: ROM: 1 wait",
+   "a word to an 8-bit device as one cycle": "check fails: word to 8-bit I/O: 9 waits",
+   "bit 3 = 0 disables the channel check NMI (HT18 p.27 wording)": "check fails: I/O channel check flag and NMI",
+   "parity flag not cleared by bit 2": "check fails: 61h bit 2 clears the parity flag",
+   "NMI mask with bit 7 inverted": "check fails: 70h bit 7 masks NMI",
+   "NMI mask on odd ports 71h-7Fh as well": "check fails: 71h does not touch the mask",
+   "0F0h does not clear the busy latch": "check fails: 0F0h clears the busy latch",
+   "IRQ13 from the IRQ input instead of the busy latch": "check fails: IRQ13 from the busy latch",
+   "PEREQ not forced high by the busy latch": "check fails: ERROR# latches BUSY# and PEREQ",
+   "GATE2 tied high": "check fails: 61h bit 5 is OUT2",
+   "speaker not gated by port 61h bit 1": "check fails: speaker off with 61h = 00h",
+   "refresh without the bus granted": "check fails: refresh and DMA only with the bus held",
+   "refresh detect does not toggle": "check fails: 61h bit 4 toggles with refresh",
+   "refresh cycle of three processor clocks": "check fails: refresh cycle: 4 processor clocks",
+   "refresh cycle during a DMA transfer": "check fails: DMA and refresh share the hold",
+   "DMACLK = processor clock": "check fails: DMACLK is the processor clock / 2",
+   "read transfer: device side first": "check fails: read transfers give the memory bytes",
+   "no CPU reset on a shutdown cycle": "check fails: RESETCPU on a shutdown cycle"
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): palim_ht101sx 0 errors, 0 warnings; other modules unchanged",
+ "integration": "palimPCS386SX-dev branch feature/ht101sx: tools/sim_board.py --suite",
+ "scope": "Functional simulation only; no timing or physical claim"
+}

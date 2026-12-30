@@ -1,0 +1,54 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-11-29",
+ "previous_commit": "1f4f7eced36a25ba302b943f0325734450deda20",
+ "change": "palim_ht102_a20_gate rewritten from the GC102 data sheet; behaviour unchanged; issues #10 (fixed) and #4 (documented, not modelled)",
+ "files": [
+  {
+   "path": "rtl/chips/palim_ht102_a20_gate.sv",
+   "before_sha256": "7e5e803b19d8cc42078d531d3bee89bf189b4399f999f591f903b7ad6b121060",
+   "after_sha256": "b7f68a5943fbbf98f4277040a4c1d2d604f24b03105528f0fe117294b156e171",
+   "license_before": "GPL-2.0-or-later (CoreMach legacy_gc103_memory.c adaptation)",
+   "license_after": "GPL-3.0-or-later, rtzor (Palimbit)"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "G2 GC101/GC102 data sheet, February 1988, library asset headland-ht101a-ht102",
+   "sha256": "7ba3b16fed836311097cfa608306823e39b1b5f9646536f54437a44a8c94ac26",
+   "pages": {
+    "11": "GC102 data buffer: DT/R and MBDIR steer D/SD/MD; CNTLOFF latch; parity generator/checker on MDPOUT0/1, MDPIN0/1, MDPCKN; pin 73 = VSS",
+    "12": "data buffer block diagram",
+    "13": "A20 (9) = CPUA20 (77) conditioned by A20G (6); low when A20G low and CPUHLDA low; 3-state with CPUHLDA high; MDPCKE, MDPCKN, MDPIN",
+    "14": "MDPOUT, /MSBEN, SD, XA0, XBHE, /XMEMR; pin 73 is VSS",
+    "15": "GC102 address buffer: early ALE, /DMAAEN and CPUHLDA steer the address, MA0-9 from SA via ADRSEL and /REFRESH; pin 73 = VDD",
+    "16": "address buffer block diagram",
+    "17": "A1-A20 latched with /S0 and /S1 high; ADRSEL, AEN, BHE, CPUHLDA, DMAAEN, MA0-MA9, /REFRESH selects SA0 as MA6, SA, SBHE",
+    "18": "VDD pins and the remaining address pins"
+   },
+   "not_in_the_data_sheet": "port 92h (no fast A20 port on the GC101/GC102); A20G comes from the keyboard controller"
+  }
+ ],
+ "guides": "previous revision (1f4f7ec) read only as a guide; nothing copied",
+ "issue_4": "not modelled: address latches, MA row/column multiplex, data bus steering and parity have no consumer in an FPGA core (memory addressed directly, no parity bits stored); documented in the README. The mode strap (pin 73) only selects which of the two function sets the chip has; the A20 gate exists only in the data-buffer strapping",
+ "tests": {
+  "tools/test_ht102_a20_gate.py --base 1f4f7ec": [
+   "PASS ht102 a20 gate: 8 control checks and 200000 random vectors"
+  ],
+  "base": [
+   "PASS ht102 a20 gate: 8 control checks and 200000 random vectors"
+  ],
+  "lockstep": [
+   "PASS ht102 a20 gate: 8 control checks and 200000 random vectors"
+  ],
+  "mutants": {
+   "gate applies to DMA and masters": true,
+   "A20G inverted": true,
+   "no gate": true,
+   "wrong requester": true
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): same warnings per module as 1f4f7ec; palim_ht102_a20_gate has none",
+ "coremach": "after this change no file of palimHeadland derives from CoreMach or carries its notices",
+ "scope": "Functional simulation only; no timing or physical claim"
+}

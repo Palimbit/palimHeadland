@@ -1,0 +1,94 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-11-29",
+ "previous_commit": "9ffe8f2616563709aa07bebcd16e339e59cecbe4",
+ "change": "palim_ht101a_misc rewritten from documents; the memory parity and I/O channel check NMI sources added (PCS286 issue #26)",
+ "files": [
+  {
+   "path": "rtl/chips/palim_ht101a_misc.sv",
+   "before_sha256": "1f0ba74d323f40020b9ef7c7bc432fc05ad21eade25f7839e68780d4881473c2",
+   "after_sha256": "74041059a0235e1bb4133dc3a5cbcd534d86b4419c50f840cc4c6daf0aae6222",
+   "note": "GPL-2.0-or-later (Palimbit, BluMach contributors) -> GPL-3.0-or-later, rtzor (Palimbit)"
+  },
+  {
+   "path": "rtl/chips/palim_ht101a.sv",
+   "before_sha256": "28e653f26b9901442ccbe28d6ae4663e47f0bb909fe83f3de42311caeb0cd885",
+   "after_sha256": "577d7b6fa1882e977448e762805d849dcd62bbb707276175d8ff626f3123105c",
+   "note": "unchanged licence; new ports parity_error, iochck, nmi"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "G2 GC101/GC102 data sheet, February 1988, library asset headland-ht101a-ht102",
+   "sha256": "7ba3b16fed836311097cfa608306823e39b1b5f9646536f54437a44a8c94ac26",
+   "pages": {
+    "6": "/IOCHCK: an I/O error that interrupts the CPU when enabled, through the NMI output",
+    "7": "/MDPCKN memory parity failure input; MDPCKE parity check enable output",
+    "8": "NMI output, active high",
+    "10": "SPKR: timer 2 output"
+   },
+   "silent_on": "the port 61h bit layout and the latch behaviour; taken from the PC/AT"
+  },
+  {
+   "document": "IBM Personal Computer AT Technical Reference 6280070 (1985)",
+   "sha256": "04e83b4df038ddc9d2c45f7465ff19c1ed5628ae9826d0e3066aadd2c0740276",
+   "pages": {
+    "1-38/1-39": "NMI and I/O channel check: masked/disabled at power-on, POST enables them, the status bits tell the source",
+    "1-78 (sheet 3)": "U109 74ALS74 I/O channel check latch: preset by -IO CH CK, cleared by +ENA IO CK low; U85 74LS51: NMI = mask clear AND (I/O check latch OR PCK)",
+    "1-85 (sheet 10)": "U86 74F74 parity latch: clocked at the end of -XMEMR, self-holding, preset (cleared) by +ENB RAM PCK low",
+    "1-92 (sheet 17)": "U127 74ALS175 port 61h bits 3-0, cleared by -RESET: TIM 2 GATE SPK, SPKR DATA, +ENB RAM PCK (bit 2 inverted), +ENA IO CK (bit 3 inverted); U128 74ALS244 read: bits 3-0, REF DET, OUT 2, IO CH CK, PCK",
+    "BIOS listing": "PORT_B 61h, PARITY_CHECK 80h, RAM_PAR_ON AND F3h / RAM_PAR_OFF OR 0Ch"
+   }
+  }
+ ],
+ "guides": "previous revision (9ffe8f2) read only as a guide; nothing copied",
+ "behaviour_changes": [
+  {
+   "id": "parity",
+   "pages": "GC101 p.7; AT sheets 10, 17",
+   "after": "parity_error sets the port 61h bit 7 latch while bit 2 is 0; bit 2 = 1 clears it"
+  },
+  {
+   "id": "iochck",
+   "pages": "GC101 p.6; AT sheets 3, 17",
+   "after": "iochck sets the bit 6 latch while bit 3 is 0; bit 3 = 1 clears it; an active check reads 1 while disabled without NMI"
+  },
+  {
+   "id": "nmi",
+   "pages": "GC101 p.8; AT sheet 3",
+   "after": "new output nmi = NMI mask clear AND (parity latch OR I/O check latch)"
+  }
+ ],
+ "identity": "with parity_error and iochck inactive every former output is equal on every clock (lockstep sources-0)",
+ "tests": {
+  "tools/test_ht101a_misc.py --base 9ffe8f2": "PASS",
+  "current": [
+   "RESULT corrected 9/9 control 30/30",
+   "PASS ht101a misc: 9 corrected and 30 control checks"
+  ],
+  "base_checks": [
+   "RESULT corrected 0/9 control 30/30"
+  ],
+  "lockstep": {
+   "sources-0": [
+    "RESULT lockstep 200000 clocks, clocks with a difference: unexplained 0 port61_bits_7_6 0",
+    "PASS ht101a misc lockstep: 200000 clocks"
+   ],
+   "sources-1": [
+    "RESULT lockstep 200000 clocks, clocks with a difference: unexplained 0 port61_bits_7_6 115407",
+    "PASS ht101a misc lockstep: 200000 clocks"
+   ]
+  },
+  "mutants": {
+   "NMI ignores the mask": "FAIL ht101a misc",
+   "bit 2 does not gate parity": "FAIL ht101a misc",
+   "bit 3 does not gate the I/O check": "FAIL ht101a misc",
+   "parity not latched": "FAIL ht101a misc",
+   "disabled check not visible": "FAIL ht101a misc",
+   "speaker gate on bit 0": "FAIL ht101a misc",
+   "acknowledge wins": "FAIL ht101a misc"
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): same warnings per module as 9ffe8f2",
+ "scope": "Functional simulation only; no timing or physical claim"
+}

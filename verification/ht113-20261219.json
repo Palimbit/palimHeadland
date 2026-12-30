@@ -1,0 +1,154 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-12-19",
+ "previous_commit": "cb95ae6d6d4fe925aaa00de43198c59b24be5274",
+ "change": "palim_ht113 added: Headland HT113 registers at 1ECh-1EFh, memory decode (linear DRAM banks, CR3 top, 384 KiB relocation, two-context EMS map, E0000h/F0000h shadow, ROM select) and DRAM wait states",
+ "files": [
+  {
+   "path": "rtl/chips/palim_ht113.sv",
+   "after_sha256": "3d1cbbc4b9bb8bc6d33bd47c2c406906909de598038a5640e0375e952fcc34bf"
+  },
+  {
+   "path": "tests/ht113_tb.sv",
+   "after_sha256": "99d234b5df69ad226c52d1493c062dc2b92ec41a06bfba5304261175ff137503"
+  },
+  {
+   "path": "tools/test_ht113.py",
+   "after_sha256": "46229e611249ae6f3c01c1d59cde1f0ecc7fadec2fcfed1c1004d8cd72c8ecd0"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "Headland HT18 80386SX Single Chip, 751-0100-01 Rev.2, 9/91; library olivetti/pcs386sx asset headland-ht18-rev2",
+   "sha256": "eba3f9e7efe8c118af4b2adc47a0554d60863d793624bbfb668de0e060c7123d",
+   "pages": {
+    "63": "page-mode timing: RAS inactive 1 wait state, page hit 0, page miss 2 (depends on the RAS precharge setting)",
+    "74": "control register index at 1EDh (D2-D0, reset 0); CR0 layout, reset all 0",
+    "75": "CR0 D6-D5 bank count; D4/D3 shadow F0000h/E0000h, 'the DRAM that would have been located from F0000', read only, ROM select off; text says 1 = Shadow Disable; D2 384K relocation; D1 global EMS; D0 context of memory cycles",
+    "76": "CR1 D7 page mode (not on DMA or bus master), D6 mixed DRAM types, D5-D3 RAS precharge, D2-D0 RAS time-out",
+    "77": "CR2 D7-D6 reserved, D5-D4 zero wait states with CR1 D7, D3-D0 CAS timing; DDh for 0 wait states",
+    "78": "CR3 top of system board memory in 64 KiB units, 0 = only EMS and shadow; CR4 D7-D4 chip ID, D3 I/O speed, D2 coprocessor, D1 interleave, D0 ROM select off at E0000h-EFFFFh",
+    "80": "extended memory below CR3",
+    "81": "EMS page frames 40000h-9FFFFh and C0000h-DFFFFh, register summary 1ECh-1EFh",
+    "82": "two sets of 32 map registers, MAR D5 context on I/O cycles, CR0 D0 on memory cycles, MR D8-D7 bank to RAS, D6-D0 translated A20-A14",
+    "83": "MAR D7 auto-increment as an 8-bit count",
+    "84": "MAR page table",
+    "85": "MR D9 map enable (with CR0 D1), D8-D7 bank, D6-D5 A20-A19, D4-D0 A18-A14, reset 0",
+    "86": "LCSROM for E0000h-FFFFFh and FE0000h-FFFFFFh",
+    "87": "shadow programming sequence; shadow bits 'have no effect unless the global EMS enable bit is set'; relocated 384K not available for shadow"
+   }
+  },
+  {
+   "document": "Headland GC103 EMS 4.0 Controller and Address Buffer, G2 product line, 07-89 (01), preliminary; library olivetti/pcs286 asset headland-gc103-g2-1989-07",
+   "sha256": "09435ed60273b35f0687e8b1e61622bcfeb16eb9ef71effc02b6c10e3e03f961",
+   "pages": {
+    "2": "linear decode, MR 10 bits, word accesses",
+    "3": "MAR D7 auto-increment, D6 carry, D5 context",
+    "4": "page table",
+    "5": "MR D9 bank enable, D8-D7 bank, D6-D0 A20-A14; 256K DRAM uses D4-D0",
+    "6": "shadow D4/D3 1 = enabled, alias 15 MiB up; shadow pointer registers 0298h-029Fh (256K) and 0238h-023Fh (1M), first four given to D4 (F0000h)",
+    "8-14": "pin list: no A20 gate pin; /0WSOUT zero wait state output to the system controller; MODE 1 = 286, 0 = 386SX; pin 119 reserved for IOCHRDY and pin 48 for 1MMIX on the GC113"
+   }
+  },
+  {
+   "document": "Olivetti PCS 386SX BIOS REL-1.14 (128 KiB image, read-only analysis, not distributed); library olivetti/pcs386sx asset bios-full-114",
+   "sha256": "d745353a44d97b50b7eeb42f313aa072cdb68b41f70540a6c4e80b32a0b7dc94",
+   "addresses": {
+    "F000:04F0-073A": "map clear, DRAM type and bank probe through the map, CR3/CR1/CR0/CR4/CR2 (replayed by the bench)",
+    "F000:076E-07C3": "index written to 1EDh and read back before 1EFh; MAR + map words",
+    "F000:07F8-081D": "EMS reservation: CR3 less EMS/64K, CR0 OR 04h",
+    "F000:073B-076D": "end of POST: CR1 OR 38h, port 1E0h decides CR1 D7",
+    "F000:082F-08AA, 08AB-0931": "shadow copies: E000 through 0298h/0238h, F000 through 029Ch/023Ch, then CR0 OR 08h / 10h",
+    "F000:093A-0964": "CR0 OR 06h around the copies, then AND FDh with shadow (global EMS off, shadow kept) or AND F9h",
+    "F000:0C9E-0DC1": "cold path before the chip is programmed uses no RAM (warm-boot word 0040:0072 read with CR3 = 0)"
+   }
+  }
+ ],
+ "choices": "where the documents disagree the BIOS behaviour wins and the point is filed as unknown/datasheet: shadow 1 = active (HT18 p.75 text says disable), shadow independent of CR0 D1 (HT18 p.87), E0000h on pointers 0298h/0238h (GC103 p.6 table says F0000h), contiguous banks without interleave, CR4 ID 0, indices 5-7 read 0, 1E0h not decoded, state kept across CPU reset",
+ "tests": {
+  "tools/test_ht113.py": "PASS",
+  "runs": {
+   "registers, 256K x2, shadow": [
+    "REPLAY init: CR3 value 16 CMOS36 04 CR0 20 CR1 00 CR2 dd CR3 16 CR4 2 (kept 00)",
+    "REPLAY final: CR0 3c CR1 38 CR2 dd CR3 16 CR4 2 MAR 94",
+    "RESULT 71/71",
+    "PASS ht113 POP 05 SHADOW 3 EMS 0: 71 checks"
+   ],
+   "256K x1": [
+    "REPLAY init: CR3 value 08 CMOS36 02 CR0 00 CR1 00 CR2 dd CR3 08 CR4 2 (kept 00)",
+    "REPLAY final: CR0 00 CR1 38 CR2 dd CR3 08 CR4 2 MAR 82",
+    "RESULT 25/25",
+    "PASS ht113 POP 01 SHADOW 3 EMS 0: 25 checks"
+   ],
+   "256K x2, no shadow": [
+    "REPLAY init: CR3 value 16 CMOS36 04 CR0 20 CR1 00 CR2 dd CR3 16 CR4 2 (kept 00)",
+    "REPLAY final: CR0 20 CR1 38 CR2 dd CR3 16 CR4 2 MAR 82",
+    "RESULT 25/25",
+    "PASS ht113 POP 05 SHADOW 0 EMS 0: 25 checks"
+   ],
+   "256K x3, shadow": [
+    "REPLAY init: CR3 value 1e CMOS36 06 CR0 40 CR1 00 CR2 dd CR3 1e CR4 2 (kept 00)",
+    "REPLAY final: CR0 5c CR1 38 CR2 dd CR3 1e CR4 2 MAR 94",
+    "RESULT 33/33",
+    "PASS ht113 POP 15 SHADOW 3 EMS 0: 33 checks"
+   ],
+   "256K x4, shadow": [
+    "REPLAY init: CR3 value 26 CMOS36 08 CR0 60 CR1 00 CR2 dd CR3 26 CR4 2 (kept 00)",
+    "REPLAY final: CR0 7c CR1 38 CR2 dd CR3 26 CR4 2 MAR 94",
+    "RESULT 33/33",
+    "PASS ht113 POP 55 SHADOW 3 EMS 0: 33 checks"
+   ],
+   "1M x1, shadow": [
+    "REPLAY init: CR3 value 26 CMOS36 08 CR0 80 CR1 00 CR2 dd CR3 26 CR4 2 (kept 00)",
+    "REPLAY final: CR0 9c CR1 38 CR2 dd CR3 26 CR4 2 MAR 94",
+    "RESULT 33/33",
+    "PASS ht113 POP 02 SHADOW 3 EMS 0: 33 checks"
+   ],
+   "1M x1, EMS 384K": [
+    "REPLAY init: CR3 value 26 CMOS36 08 CR0 80 CR1 00 CR2 dd CR3 26 CR4 2 (kept 00)",
+    "REPLAY final: CR0 80 CR1 38 CR2 dd CR3 20 CR4 2 MAR 82",
+    "RESULT 34/34",
+    "PASS ht113 POP 02 SHADOW 0 EMS 384: 34 checks"
+   ],
+   "1M x2, F000 shadow": [
+    "REPLAY init: CR3 value 46 CMOS36 10 CR0 a0 CR1 00 CR2 dd CR3 46 CR4 2 (kept 00)",
+    "REPLAY final: CR0 b4 CR1 38 CR2 dd CR3 46 CR4 2 MAR 94",
+    "RESULT 29/29",
+    "PASS ht113 POP 0a SHADOW 1 EMS 0: 29 checks"
+   ],
+   "1M x4, shadow": [
+    "REPLAY init: CR3 value 86 CMOS36 20 CR0 e0 CR1 00 CR2 dd CR3 86 CR4 2 (kept 00)",
+    "REPLAY final: CR0 fc CR1 38 CR2 dd CR3 86 CR4 2 MAR 94",
+    "RESULT 33/33",
+    "PASS ht113 POP aa SHADOW 3 EMS 0: 33 checks"
+   ],
+   "256K x2 + 1M x2, shadow": [
+    "REPLAY init: CR3 value 56 CMOS36 14 CR0 60 CR1 40 CR2 dd CR3 56 CR4 2 (kept 00)",
+    "REPLAY final: CR0 7c CR1 78 CR2 dd CR3 56 CR4 2 MAR 94",
+    "RESULT 33/33",
+    "PASS ht113 POP a5 SHADOW 3 EMS 0: 33 checks"
+   ],
+   "1M x2 + 256K x2, E000 shadow, EMS 512K": [
+    "REPLAY init: CR3 value 56 CMOS36 14 CR0 e0 CR1 40 CR2 dd CR3 56 CR4 2 (kept 00)",
+    "REPLAY final: CR0 ec CR1 78 CR2 dd CR3 4e CR4 2 MAR 94",
+    "RESULT 38/38",
+    "PASS ht113 POP 5a SHADOW 2 EMS 512: 38 checks"
+   ]
+  },
+  "mutants": {
+   "shadow bit 1 = disabled (HT18 p.75 wording)": "registers, 256K x2, shadow",
+   "shadow only with global EMS (HT18 p.87 wording)": "registers, 256K x2, shadow",
+   "shadow pointers as the GC103 p.6 table": "registers, 256K x2, shadow",
+   "no 384K relocation": "256K x2, no shadow",
+   "low 640K decoded with CR3 = 0": "registers, 256K x2, shadow",
+   "EMS bank limited by the bank count": "registers, 256K x2, shadow",
+   "no MAR auto-increment": "registers, 256K x2, shadow",
+   "shadow writes reach the DRAM": "registers, 256K x2, shadow",
+   "page hit ignores CR2 D4": "registers, 256K x2, shadow",
+   "CRI not readable": "registers, 256K x2, shadow"
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): palim_ht113 0 errors, 0 warnings; other modules unchanged",
+ "synthesis": "standalone quartus_map 21.1, Cyclone V 5CSEBA6U23I7, all pins virtual: 816 ALMs estimated, 815 combinational ALUTs, 750 registers (640 of them the 64 x 10 map), no block memory",
+ "scope": "Functional simulation and synthesis estimate only; no timing or physical claim"
+}

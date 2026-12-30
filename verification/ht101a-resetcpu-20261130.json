@@ -1,0 +1,67 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-11-30",
+ "previous_commit": "86098130c2434bb214fa11edf080d0580b8f6399",
+ "change": "RESETCPU request decode added to the HT101A (PCS286 issue #98): inputs rc, halt_status, a1; outputs resetcpu, resetcpu_request, resetcpu_hold",
+ "files": [
+  {
+   "path": "rtl/chips/palim_ht101a_misc.sv",
+   "before_sha256": "74041059a0235e1bb4133dc3a5cbcd534d86b4419c50f840cc4c6daf0aae6222",
+   "after_sha256": "2f0580ff90ba145d06016c15a7af0a671dbbe7621860d250771fb10e4a66a5e4"
+  },
+  {
+   "path": "rtl/chips/palim_ht101a.sv",
+   "before_sha256": "577d7b6fa1882e977448e762805d849dcd62bbb707276175d8ff626f3123105c",
+   "after_sha256": "557a3c2d601ef66259572b4076261bc630b491fa1b4cd0a665e0a444d0356964"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "G2 GC101/GC102 data sheet, February 1988, library asset headland-ht101a-ht102",
+   "sha256": "7ba3b16fed836311097cfa608306823e39b1b5f9646536f54437a44a8c94ac26",
+   "pages": {
+    "5": "A0,1: A1 with M/IO, S0 and S1 generate the CPU shutdown operation",
+    "8": "/POWERGOOD resets the controller; RC: reset CPU, active low from the keyboard controller P21, causes CPU shutdown",
+    "9": "RESETCPU: active high, resets the 80286 during power-up, keyboard reset and a halt status; /RESET resets the system logic at power-up"
+   },
+   "silent_on": "the RESETCPU length after a shutdown; whether 'halt status' includes HLT (p.5 names only shutdown)"
+  },
+  {
+   "document": "Headland GC103 data sheet 07-89 (library asset in olivetti/pcs286 docs/development)",
+   "sha256": "09435ed60273b35f0687e8b1e61622bcfeb16eb9ef71effc02b6c10e3e03f961",
+   "pages": {
+    "13": "/S0,/S1 low with M/IO high is a shutdown or halt of the 80286; A1 = 0 shutdown, A1 = 1 halt"
+   }
+  }
+ ],
+ "behaviour": "the request decode is the one the PCS286 board glue had (pcs286_cpu_control at 83c0d62): one request when RC becomes asserted or a shutdown status begins, the hold while RC is asserted, HLT not a reset; former outputs unchanged",
+ "tests": {
+  "tools/test_ht101a_misc.py --base 8609813": "PASS",
+  "current": [
+   "RESULT corrected 8/8 control 43/43",
+   "PASS ht101a misc: 8 corrected and 43 control checks"
+  ],
+  "base_checks": [
+   "RESULT corrected 0/8 control 43/43"
+  ],
+  "lockstep": [
+   "RESULT lockstep 200000 clocks, clocks with a difference: 0",
+   "PASS ht101a misc lockstep: 200000 clocks"
+  ],
+  "mutants": {
+   "NMI ignores the mask": true,
+   "bit 2 does not gate parity": true,
+   "bit 3 does not gate the I/O check": true,
+   "parity not latched": true,
+   "disabled check not visible": true,
+   "speaker gate on bit 0": true,
+   "HLT resets": true,
+   "RC hold dropped": true,
+   "request on the level": true,
+   "shutdown ignored": true,
+   "acknowledge wins": true
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): same warnings per module as 8609813",
+ "scope": "Functional simulation only; no timing or physical claim"
+}

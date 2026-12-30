@@ -1,0 +1,87 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-11-29",
+ "previous_commit": "7a204c863c0b6b96cae178d53763f5f231d236ce",
+ "change": "palim_gc103_regs rewritten from the GC103 data sheet; interface unchanged",
+ "files": [
+  {
+   "path": "rtl/chips/palim_gc103_regs.sv",
+   "before_sha256": "3a77cbb0c713adc2fe954054396e4400719227ceb4f7d05a3ccfdcdadb7347d9",
+   "after_sha256": "2384a3f165f6ca5b99a9d9c1a825e91079e539dd7b6193f54a21b2a80ce8e1d1",
+   "license_before": "GPL-2.0-or-later (CoreMach legacy_gc103_registers.c adaptation)",
+   "license_after": "GPL-3.0-or-later, rtzor (Palimbit)"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "Headland Technology GC103 EMS 4.0 Controller and Address Buffer, G2 product line, 07-89 (01), preliminary; library olivetti/pcs286 docs/development",
+   "sha256": "09435ed60273b35f0687e8b1e61622bcfeb16eb9ef71effc02b6c10e3e03f961",
+   "pages": {
+    "2": "register summary: MAR 1EEh, CR 1EFh (8 bits), MR 1ECh (64 x 10 bits, word accesses); MAR D5-D0 address the MR on I/O cycles; auto-increment stops when the count passes all ones",
+    "3": "MAR D7 auto-increment, D6 carry, D5 context; each read or write of the MR increments D7-D0; the 64th read from C0h clears D7",
+    "4": "MAR D4-D0 page table",
+    "5": "MR D9 bank enable, D8-D7 bank, D6-D0 A20-A14; CR bits, initial state all 0; D7 DRAM type, read as D7 OR inverse RAM1M",
+    "6": "CR D6-D5 bank count, read ORed with inverse RAMSW2/RAMSW1; D4/D3 shadow",
+    "7": "CR D2 extra 384K disable, read ORed with inverse SPLSW; D1 EMS enable; D0 memory context",
+    "10": "/IOCS16, IODEC0 (1ECh, 1EDh, 1EFh as printed), /IOEN",
+    "12": "RAM1M, RAMSW1/2, /RESET",
+    "13": "SD0-SD9 data pins; SPLSW"
+   }
+  }
+ ],
+ "guides": "previous revision (7a204c8) and CoreMach legacy_gc103_registers.c read only as guides; nothing copied",
+ "behaviour_changes": [
+  {
+   "id": "cr_bits",
+   "pages": "5-7",
+   "before": "a CR write kept D4-D0 and replaced D7-D5 with the pins",
+   "after": "D7-D0 are kept as written; a read returns D7, D6, D5, D2 ORed with the inverse pins; cr_raw_state is the written byte"
+  },
+  {
+   "id": "pin_mask",
+   "pages": "5-7, 12-13",
+   "before": "every strap bit was ORed into the CR",
+   "after": "only D7 (RAM1M), D6 (RAMSW2), D5 (RAMSW1) and D2 (SPLSW)"
+  },
+  {
+   "id": "map_width",
+   "pages": "2, 5, 13",
+   "before": "the MR stored 16 bits; map_read_data showed D15-D10 as written",
+   "after": "10 bits stored; map_read_data D15-D10 = 0; I/O reads unchanged (D15-D10 read 1)"
+  }
+ ],
+ "unchanged_by_choice": {
+  "MR byte write sets D9-D8": "SD9-SD8 are not driven by a byte write; taken as 1 (unknown)",
+  "1EDh and word accesses to 1EEh/1EFh": "no effect, read all ones (the data sheet asks for word MR accesses and byte MAR/CR accesses only)",
+  "MR after reset": "0 (the data sheet does not say)"
+ },
+ "tests": {
+  "tools/test_gc103_regs.py --base 7a204c8": "PASS",
+  "current": [
+   "RESULT corrected 3/3 control 27/27",
+   "PASS gc103 registers: 3 corrected and 27 control checks"
+  ],
+  "base_checks": [
+   "RESULT corrected 0/3 control 27/27"
+  ],
+  "lockstep": {
+   "20": [
+    "RESULT lockstep 200000 clocks 80428 accesses, clocks with a difference: unexplained 0 cr_bits 150336 pin_mask 0 map_width 102965",
+    "PASS gc103 lockstep: 200000 clocks, 80428 accesses"
+   ],
+   "ff": [
+    "RESULT lockstep 200000 clocks 80428 accesses, clocks with a difference: unexplained 0 cr_bits 163030 pin_mask 28478 map_width 102965",
+    "PASS gc103 lockstep: 200000 clocks, 80428 accesses"
+   ]
+  },
+  "mutants": {
+   "no auto-increment": "RESULT corrected 3/3 control 21/27",
+   "CR D7-D5 dropped": "RESULT corrected 1/3 control 27/27",
+   "pins not ORed": "RESULT corrected 3/3 control 24/27",
+   "MR 16 bits wide": "RESULT corrected 2/3 control 27/27",
+   "byte write keeps D9-D8": "RESULT corrected 3/3 control 26/27"
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): palim_gc103_regs has no warning (D15-D10 of the write data are marked unused: not pins of the chip); other modules unchanged",
+ "scope": "Functional simulation only; no timing or physical claim"
+}

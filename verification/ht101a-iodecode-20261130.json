@@ -1,0 +1,78 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-11-30",
+ "previous_commit": "6b3d964f39ef08b43562699208e37d0f954ce6d9",
+ "change": "system I/O chip selects 000h-0FFh added to the HT101A (PCS286 issue #103): input port, outputs cs_dma, cs_pic, cs_pit, cs_8042, cs_port61, cs_rtc, cs_npx_control, cs_npx",
+ "files": [
+  {
+   "path": "rtl/chips/palim_ht101a_misc.sv",
+   "before_sha256": "2f0580ff90ba145d06016c15a7af0a671dbbe7621860d250771fb10e4a66a5e4",
+   "after_sha256": "0ad46b4c092b778732106dea44d7abfd8c0ad366908b2d5da127c4be8f147e00"
+  },
+  {
+   "path": "rtl/chips/palim_ht101a.sv",
+   "before_sha256": "557a3c2d601ef66259572b4076261bc630b491fa1b4cd0a665e0a444d0356964",
+   "after_sha256": "0170cf7f87d0a1a736736ced82c0bf02733ccd1e37d3902227c14ab9fa391214"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "G2 GC101/GC102 data sheet, February 1988, library asset headland-ht101a-ht102",
+   "sha256": "7ba3b16fed836311097cfa608306823e39b1b5f9646536f54437a44a8c94ac26",
+   "pages": {
+    "1": "12/16 MHz PC/AT compatible chip set",
+    "2": "the GC101 forms most of the control circuits and glue logic of the AT architecture: 8237A, 8259A, 8254, 74612, refresh, keyboard and RTC interface",
+    "4": "block diagram: read/write logic and peripheral select circuit",
+    "5": "/CS8042 selects the keyboard controller",
+    "8": "/NPCS ties to NPS1 of the 80287",
+    "9": "RTCAS, /RTCRD, /RTCWR strobe the RTC",
+    "10": "XA1-16 external address lines"
+   },
+   "silent_on": "the port table, whether the decode covers the whole AT ranges or the register addresses only, and whether A10-A15 are compared"
+  },
+  {
+   "document": "IBM Personal Computer AT Technical Reference 6280070 (1985)",
+   "sha256": "04e83b4df038ddc9d2c45f7465ff19c1ed5628ae9826d0e3066aadd2c0740276",
+   "pages": {
+    "1-37": "I/O address map, system board: 000-01F DMA 1, 020-03F PIC 1, 040-05F timer, 060-06F 8042, 070-07F RTC and NMI mask, 080-09F page registers, 0A0-0BF PIC 2, 0C0-0DF DMA 2, 0F0 clear busy, 0F1 reset, 0F8-0FF coprocessor",
+    "1-38": "F0h/F1h 80287 controls; 080h diagnostic port is a 74LS612 register",
+    "1-39": "I/O channel check (system board port use)"
+   }
+  }
+ ],
+ "choices": "register addresses only, all 16 address bits compared: the decode the PCS286 board used (pcs286_io_decode at 49910e4), recorded as unknown",
+ "tests": {
+  "tools/test_ht101a_misc.py --base 6b3d964": "PASS",
+  "current": [
+   "RESULT corrected 8/8 control 52/52",
+   "PASS ht101a misc: 8 corrected and 52 control checks"
+  ],
+  "base_checks": [
+   "RESULT corrected 0/8 control 52/52"
+  ],
+  "lockstep": [
+   "RESULT lockstep 200000 clocks, clocks with a difference: 0",
+   "PASS ht101a misc lockstep: 200000 clocks"
+  ],
+  "mutants": {
+   "NMI ignores the mask": true,
+   "bit 2 does not gate parity": true,
+   "bit 3 does not gate the I/O check": true,
+   "parity not latched": true,
+   "disabled check not visible": true,
+   "speaker gate on bit 0": true,
+   "page registers 90h-9Fh": true,
+   "DMA odd C1h-DFh": true,
+   "8042 without 64h": true,
+   "ten-bit decode": true,
+   "HLT resets": true,
+   "RC hold dropped": true,
+   "request on the level": true,
+   "shutdown ignored": true,
+   "acknowledge wins": true
+  }
+ },
+ "lint": "tools/check_lint.py (Verilator 5.050 -Wall): same warnings per module as 6b3d964",
+ "scope": "Functional simulation only; no timing or physical claim",
+ "synthesis_note": "the ranges are written as equalities on the upper address bits (same function, checked on every port): the range comparisons stopped Quartus 21.1 Analysis & Synthesis three times with an internal error in opt_arm_carry.cpp in the PCS286 MiSTer build"
+}
